@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="x-ua-compatible" content="ie=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Naturquiz-App</title>
+  <link rel="apple-touch-icon" href="icon.webp">
+  <link rel="icon" href="icon.webp" type="image/webp">
+
+
+  <style>
+
+    @import url('https://fonts.googleapis.com/css2?family=Krub:wght@200;300;400;500;600;700&display=swap');
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    html {
+      font-family: 'Krub', Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      background-color: #f8f6f6;
+    }
+
+    #content {
+      margin: 0 auto;
+      max-width: 520px;
+      text-align: left;
+      line-height: 1.35;
+    }
+
+    a {
+      text-decoration: none;
+      color: #240d58;
+    }
+
+    /* ---------- Kategorien ---------- */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.8rem;
+      margin: 1rem 0 2rem;
+    }
+    .cat-card {
+      font-family: inherit;
+      background: #fff;
+      border: 1px solid #eee;
+      border-radius: 0.5rem;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      padding: 1.1rem 0.6rem;
+      display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .cat-card:hover, .cat-card:focus-visible {
+      transform: translateY(-3px);
+      box-shadow: 0 5px 15px rgba(36, 13, 88, 0.15);
+      border-color: #240d58;
+      outline: none;
+    }
+    .cat-card .emoji { font-size: 2rem; line-height: 1; }
+    .cat-card .label { font-size: 0.95rem; font-weight: bold; color: #000; }
+    .cat-card .sub { font-size: 0.7rem; color: #666; min-height: 1em; }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      font-family: inherit; font-size: 0.8rem; font-weight: bold;
+      color: #fff; background: #000;
+      border: none; border-radius: 0.5rem;
+      padding: 0.55rem 0.8rem; white-space: nowrap; cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+    .btn:hover, .btn:focus-visible { background: #240d58; outline: none; }
+    .btn.ghost { background: #fff; color: #000; border: 1px solid #ddd; }
+    .btn.ghost:hover { background: #f1eef8; color: #240d58; border-color: #240d58; }
+    .toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
+    .toolbar .spacer { flex: 1; }
+    .toolbar .title { font-weight: bold; }
+
+    /* ---------- Quiz ---------- */
+    .photo-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #fff;
+      border: 1px solid #eee;
+      border-radius: 0.5rem;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      overflow: hidden;
+    }
+    .photo-frame img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      opacity: 0; transition: opacity 0.25s ease;
+    }
+    .photo-frame img.loaded { opacity: 1; }
+    .photo-frame .loading {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #666; font-style: italic; text-align: center; padding: 1rem;
+    }
+    .photo-frame .loading[hidden] { display: none; }
+    .credit {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(0deg, rgba(0,0,0,0.72), transparent);
+      color: #fff; font-size: 0.65rem; padding: 1rem 0.5rem 0.3rem; line-height: 1.2;
+    }
+    .credit a { color: #fff; text-decoration: underline; }
+    .credit:empty { display: none; }
+
+    .answer-row { margin-top: 0.8rem; display: flex; gap: 0.5rem; }
+    .answer-row input {
+      flex: 1; font-family: inherit; font-size: 1.05rem;
+      padding: 0.7rem 0.85rem; border-radius: 0.5rem; border: 2px solid #ddd;
+      min-width: 0;
+    }
+    .answer-row input:focus { border-color: #240d58; outline: none; }
+    .answer-row input:disabled { background: #f3f3f3; }
+    .hint { font-size: 0.72rem; color: #666; margin: 0.4rem 0 0; }
+
+    .last {
+      margin-top: 0.9rem; padding: 0.55rem 0.75rem;
+      border-radius: 0.5rem; font-size: 0.85rem; line-height: 1.35;
+      background: #fff; border: 1px solid #eee;
+      min-height: 2.6rem; box-sizing: border-box;
+    }
+    .last.ok   { border-color: #2e7d32; background: #eef7ee; }
+    .last.skip { border-color: #b3261e; background: #fbeeed; }
+    .last .names { color: #555; font-size: 0.78rem; }
+    .last .sci { font-style: italic; }
+
+    .session { font-size: 0.8rem; color: #444; margin-top: 0.6rem; }
+
+    /* ---------- Fortschritt ---------- */
+    .table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+    table.stats { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: #fff; border-radius: 0.5rem; }
+    table.stats th, table.stats td { padding: 0.45rem 0.5rem; text-align: left; border-bottom: 1px solid #eee; }
+    table.stats th { cursor: pointer; user-select: none; font-size: 0.78rem; white-space: nowrap; }
+    table.stats th:hover { color: #240d58; }
+    table.stats td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    table.stats tr.unseen td { color: #999; }
+    .bar-cell { display: flex; align-items: center; gap: 0.5rem; min-width: 120px; }
+    .bar { flex: 1; height: 8px; background: #eee; border-radius: 99px; overflow: hidden; }
+    .bar > span { display: block; height: 100%; background: #240d58; border-radius: 99px; }
+    .bar-cell .pct { width: 2.6rem; text-align: right; font-variant-numeric: tabular-nums; }
+    .summary { font-size: 0.85rem; margin: 0 0 0.8rem; }
+
+    .error-box { background: #fbeeed; border: 1px solid #b3261e; border-radius: 0.5rem; padding: 0.7rem 0.9rem; font-size: 0.85rem; margin: 1rem 0; }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+
+    /* ---------- Umschalten ---------- */
+    .seg { display: inline-flex; border: 1px solid #ddd; border-radius: 0.5rem; overflow: hidden; }
+    .seg button {
+      font-family: inherit; font-size: 0.8rem; font-weight: bold;
+      background: #fff; color: #000; border: none; padding: 0.5rem 0.7rem; cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] { background: #240d58; color: #fff; }
+
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.8rem; }
+    .choice {
+      font-family: inherit; font-size: 0.95rem; line-height: 1.2; text-align: center;
+      padding: 0.9rem 0.6rem; background: #fff; color: #000;
+      border: 2px solid #ddd; border-radius: 0.5rem; cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .choice:hover:not(:disabled), .choice:focus-visible { border-color: #240d58; outline: none; }
+    .choice:disabled { cursor: default; color: #000; }
+    .choice.right { border-color: #2e7d32; background: #eef7ee; }
+    .choice.wrong { border-color: #b3261e; background: #fbeeed; }
+    #btn-next { width: 100%; margin-top: 0.6rem; padding: 0.7rem; }
+    @media (max-width: 380px) { .choices { grid-template-columns: 1fr; } }
+
+    /* ---------- App ---------- */
+    html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+    body {
+      position: fixed; top: 0; left: 0; width: 100%;
+      height: var(--app-h, 100dvh);
+    }
+    #content {
+      box-sizing: border-box; width: 100%;
+      flex: 1 1 0; min-height: 0;
+      padding: 0.6rem 0.8rem calc(0.6rem + env(safe-area-inset-bottom));
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      display: flex; flex-direction: column;
+    }
+    #view-menu, #view-progress { flex: none; }
+    #view-quiz { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+
+    #view-quiz .toolbar { flex: none; flex-wrap: nowrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+    #view-quiz .toolbar .spacer { flex: 1; }
+    #quiz-title { display: none; }
+
+    .photo-frame {
+      aspect-ratio: auto;
+      flex: 1 1 0; min-height: 90px;
+      background: #f1eee8;
+    }
+    .photo-frame img { object-fit: contain; }
+
+    #view-quiz .last, .answer-row, .choices, #btn-next { flex: none; }
+    #view-quiz .last { margin-top: 0.5rem; }
+    .answer-row input { font-size: 16px; }   /* unter 16px zoomt iOS beim Antippen */
+    .hint { display: none; }
+    body.kb-open .session { display: none; }
+  </style>
+</head>
+
+<body>
+
+  <section id="content">
+
+    <!-- ===== Kategorien ===== -->
+    <div id="view-menu">
+      <h1>Naturquiz</h1>
+      <p class="subtitle">Mit zufälligen Fotos der jeweils in Deutschland häufigsten Arten.</p>
+      <div class="cat-grid" id="cat-grid"></div>
+    </div>
+
+    <!-- ===== Quiz ===== -->
+    <div id="view-quiz" hidden>
+      <div class="toolbar">
+        <button class="btn ghost" id="btn-back">‹ Kategorien</button>
+        <span class="title" id="quiz-title"></span>
+        <div class="seg" role="group" aria-label="Modus">
+          <button id="mode-type" aria-pressed="true">schreiben</button>
+          <button id="mode-choose" aria-pressed="false">auswählen</button>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn" id="btn-progress">Fortschritt</button>
+      </div>
+
+      <div class="photo-frame">
+        <img id="quiz-img" alt="Welches Tier ist das?" />
+        <div class="loading" id="quiz-loading">bitte waaaaarten...</div>
+        <div class="credit" id="quiz-credit"></div>
+      </div>
+
+      <div class="last" id="last" aria-live="polite"></div>
+
+      <div class="answer-row" id="answer-row">
+        <input id="answer" name="tierquiz-antwort" type="search" inputmode="text" placeholder="Tier eintippen…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" data-form-type="other" data-lpignore="true" data-1p-ignore />
+        <button class="btn ghost" id="btn-skip" title="Tier überspringen (Rücktaste im leeren Feld)">weiß nich</button>
+      </div>
+      <div class="choices" id="choices" hidden></div>
+      <button class="btn" id="btn-next" hidden>Weiter</button>
+      <p class="hint" id="hint">Shift+Enter = Ich hab keine Ahnung / Enter = Weiter</p>
+
+      
+      <div class="session" id="session"></div>
+    </div>
+
+    <!-- ===== Fortschritt ===== -->
+    <div id="view-progress" hidden>
+      <div class="toolbar">
+        <button class="btn ghost" id="btn-to-quiz">‹ zurück</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" id="btn-reset">zurücksetzen</button>
+      </div>
+      <h1 id="progress-title" style="margin-top:0">Fortschritt</h1>
+      <p class="summary" id="progress-summary"></p>
+      <div class="table-wrap">
+        <table class="stats">
+          <thead>
+            <tr>
+              <th data-sort="name">Tier</th>
+              <th data-sort="seen" class="num">gefragt bekommen</th>
+              <th data-sort="rate">richtig</th>
+            </tr>
+          </thead>
+          <tbody id="stats-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="global-error" class="error-box" hidden></div>
+  </section>
+
+  <script>
+  const CATEGORIES = [
+    { id: 'saeugetiere',    label: 'Säugetiere',           emoji: '🦡', file: 'mammalia.csv' },
+    { id: 'vögel',          label: 'Vögel',                emoji: '🦃', file: 'aves.csv' },
+    { id: 'reptilien',      label: 'Reptilien',            emoji: '🦎', file: 'reptilia.csv' },
+    { id: 'amphibien',      label: 'Amphibien',            emoji: '🐸', file: 'amphibia.csv' },
+    { id: 'insekten',       label: 'Insekten',             emoji: '🐝', file: 'insecta.csv' },
+    { id: 'schmetterlinge', label: 'Schmetterlinge',       emoji: '🦋', file: 'lepidoptera.csv' },
+    { id: 'käfer',          label: 'Käfer',                emoji: '🐞', file: 'coleoptera.csv' },
+    { id: 'spinnen',        label: 'Spinnen',              emoji: '🕷️', file: 'arachnida.csv' },
+    { id: 'bäume',          label: 'Bäume',                emoji: '🌲', file: 'bäume.csv' },
+    { id: 'pflanzen',       label: 'Pflanzen',             emoji: '🌻', file: 'plantae.csv' },
+    { id: 'pilze',          label: 'Pilze',                emoji: '🍄‍🟫', file: 'fungi.csv' },
+    { id: '365-must-know',  label: '365 häufigste Arten',  emoji: '🦆🐛🌸', file: '365.csv' },
+    // { id: 'platzhalter',    label: 'Weitere Kategorie',    emoji: '🐾', file: 'platzhalter.csv' },
+  ];
+
+  const API           = 'https://api.inaturalist.org/v1';
+  const OPEN_LICENSES = 'cc0,cc-by,cc-by-nc,cc-by-sa,cc-by-nc-sa';
+
+  const $ = id => document.getElementById(id);
+
+  function norm(s) {
+    return (s || '').toLowerCase()
+      .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, '');
+  }
+
+  function parseDelimited(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const firstLine = text.split('\n')[0] || '';
+    const delim = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
+    const rows = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+        else if (c === '"') q = false;
+        else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === delim) { row.push(cur); cur = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cur); cur = '';
+        if (row.some(x => x.trim() !== '')) rows.push(row);
+        row = [];
+      } else cur += c;
+    }
+    row.push(cur);
+    if (row.some(x => x.trim() !== '')) rows.push(row);
+    return rows.map(r => r.map(x => x.trim()));
+  }
+
+  const ALIASES = {
+    de:  ['de', 'deutsch', 'german', 'name', 'namede', 'deutschername'],
+    en:  ['en', 'englisch', 'english', 'nameen'],
+    nl:  ['nl', 'niederlaendisch', 'niederlandisch', 'dutch', 'nederlands', 'namenl'],
+    sci: ['sci', 'scientific', 'scientificname', 'wissenschaftlich', 'wissenschaftlichername', 'latin', 'latein', 'lat', 'art', 'species'],
+    id:  ['inatid', 'inat', 'inaturalistid', 'taxonid', 'taxon', 'id'],
+  };
+
+  function parseAnimals(text) {
+    const rows = parseDelimited(text);
+    if (!rows.length) return [];
+    const head = rows[0].map(norm);
+    const idx = {};
+    let isHeader = false;
+    for (const key in ALIASES) {
+      const i = head.findIndex(h => ALIASES[key].includes(h));
+      if (i >= 0) { idx[key] = i; isHeader = true; }
+    }
+    let body = rows;
+    if (isHeader) body = rows.slice(1);
+    else Object.assign(idx, { de: 0, sci: 1, id: 2 });
+
+    const get = (r, k) => (idx[k] != null && r[idx[k]]) ? r[idx[k]] : '';
+    return body.map(r => {
+      const split = s => s.split('|').map(x => x.trim()).filter(Boolean);
+      const de = split(get(r, 'de')), en = split(get(r, 'en')), nl = split(get(r, 'nl'));
+      const sci = get(r, 'sci');
+      const idNum = parseInt(get(r, 'id'), 10);
+      const display = de[0] || en[0] || nl[0] || sci;
+      return {
+        key: norm(sci) || norm(display),
+        display, de, en, nl, sci,
+        inatId: Number.isFinite(idNum) ? idNum : null,
+        accepted: new Set(
+          [...de, ...en, ...nl, sci]
+            .flatMap(n => [n, ...n.split(/[\s\-–]+/).filter(w => norm(w).length >= 3)])
+            .map(norm).filter(Boolean)
+        ),
+      };
+    }).filter(a => a.display);
+  }
+
+  async function loadCSV(file) {
+    const r = await fetch(file, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(file + ' (Status ' + r.status + ')');
+    return parseAnimals(await r.text());
+  }
+
+  /* ===     iNat     === */
+  const idCache = (() => {
+    try { return JSON.parse(localStorage.getItem('quiz-taxon-ids') || '{}'); } catch { return {}; }
+  })();
+  function saveIdCache() { try { localStorage.setItem('quiz-taxon-ids', JSON.stringify(idCache)); } catch {} }
+
+  async function getJSON(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('iNaturalist ' + r.status);
+    return r.json();
+  }
+
+  async function resolveTaxonId(a) {
+    if (a.inatId) return a.inatId;
+    if (idCache[a.key]) return idCache[a.key];
+    if (!a.sci) return null;
+    const data = await getJSON(`${API}/taxa?q=${encodeURIComponent(a.sci)}&is_active=true&per_page=10`);
+    const want = a.sci.toLowerCase();
+    const hit = data.results.find(t => (t.name || '').toLowerCase() === want)
+             || data.results.find(t => (t.matched_term || '').toLowerCase() === want);
+    if (!hit) return null;
+    idCache[a.key] = hit.id; saveIdCache();
+    return hit.id;
+  }
+
+  function bigUrl(url) { return url.replace(/\/(square|small|medium|thumb)\.(\w+)/, '/large.$2'); }
+
+  const shownPhotos = new Set();  
+
+  async function fetchRandomObs(taxonId, own) {
+    const p = new URLSearchParams({
+      taxon_id: taxonId, photos: 'true', order_by: 'random', per_page: '30',
+    });
+    if (own) p.set('user_id', OSHUA_USER_ID);
+    else { p.set('quality_grade', 'research'); p.set('photo_license', OPEN_LICENSES); }
+
+    const openLic = OPEN_LICENSES.split(',');
+    const all = [];                                   
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const data = await getJSON(`${API}/observations?${p}`);
+      for (const o of data.results) {
+        for (const ph of (o.photos || [])) {
+          // bei Fremdfotos nur offene Lizenzen
+          if (!own && !(ph.license_code && openLic.includes(ph.license_code.toLowerCase()))) continue;
+          all.push({ o, ph });
+        }
+      }
+      const fresh = all.filter(x => !shownPhotos.has(x.ph.id));
+      if (fresh.length) return pickPhoto(fresh, own);
+      if ((data.total_results || 0) <= data.results.length) break;   
+    }
+    if (!all.length) return null;
+    all.forEach(x => shownPhotos.delete(x.ph.id));
+    return pickPhoto(all, own);
+  }
+
+  function pickPhoto(list, own) {
+    const { o, ph } = list[Math.floor(Math.random() * list.length)];
+    shownPhotos.add(ph.id);
+    return {
+      url: bigUrl(ph.url),
+      credit: ph.attribution || ('© ' + (o.user ? o.user.login : 'iNaturalist')),
+      link: o.uri || ('https://www.inaturalist.org/observations/' + o.id),
+      own,
+    };
+  }
+
+  async function getPhoto(a) {
+    const id = await resolveTaxonId(a);
+    if (!id) return null;
+    return fetchRandomObs(id, false);
+  }
+
+  function preload(url) {
+    return new Promise((res, rej) => {
+      const i = new Image(); i.onload = () => res(url); i.onerror = rej; i.src = url;
+    });
+  }
+
+  /* ===     Statistik (lokal)     === */
+  const statsKey = id => 'quiz-stats-' + id;
+  function loadStats(id) { try { return JSON.parse(localStorage.getItem(statsKey(id)) || '{}'); } catch { return {}; } }
+  function saveStats() { try { localStorage.setItem(statsKey(cat.id), JSON.stringify(stats)); } catch {} }
+  function record(a, correct) {
+    const s = stats[a.key] || (stats[a.key] = { seen: 0, correct: 0 });
+    s.seen++; if (correct) s.correct++;
+    saveStats();
+  }
+
+  /* ===     ZUSTAND     === */
+  let cat = null, animals = [], stats = {};
+  let current = null, nextRound = null, recent = [], revealed = false;
+  let session = { answered: 0, correct: 0 };
+  let sort = { by: 'rate', dir: -1 };
+
+  function show(view) {
+    for (const v of ['menu', 'quiz', 'progress']) $('view-' + v).hidden = v !== view;
+    $('global-error').hidden = true;
+    if (view === 'quiz') $('answer').focus({ preventScroll: true });
+  }
+  function showError(msg) { const e = $('global-error'); e.textContent = msg; e.hidden = false; }
+
+  function renderMenu() {
+    const grid = $('cat-grid');
+    grid.innerHTML = '';
+    for (const c of CATEGORIES) {
+      const st = loadStats(c.id);
+      const seenSpecies = Object.keys(st).length;
+      const b = document.createElement('button');
+      b.className = 'cat-card';
+      b.innerHTML = `<span class="emoji"></span><span class="label"></span><span class="sub"></span>`;
+      b.querySelector('.emoji').textContent = c.emoji;
+      b.querySelector('.label').textContent = c.label;
+      b.querySelector('.sub').textContent = seenSpecies ? seenSpecies + ' Arten geübt ' : '';
+      b.addEventListener('click', () => startCategory(c));
+      grid.appendChild(b);
+    }
+  }
+
+  function pickAnimal() {
+    const pool = animals.filter(a => !recent.includes(a.key));
+    const list = pool.length ? pool : animals;
+    const weights = list.map(a => {
+      const s = stats[a.key] || { seen: 0, correct: 0 };
+      const wrongRate = s.seen ? 1 - s.correct / s.seen : 0;
+      return 0.3 + 2 / (1 + s.seen) + 1.5 * wrongRate;
+    });
+    let r = Math.random() * weights.reduce((x, y) => x + y, 0);
+    for (let i = 0; i < list.length; i++) { r -= weights[i]; if (r <= 0) return list[i]; }
+    return list[list.length - 1];
+  }
+
+  async function prepareRound() {
+    for (let tries = 0; tries < 6; tries++) {
+      const a = pickAnimal();
+      recent.push(a.key);
+      recent = recent.slice(-Math.min(5, Math.max(0, animals.length - 1)));
+      try {
+        const photo = await getPhoto(a);
+        if (!photo) continue;
+        await preload(photo.url);
+        return { animal: a, photo };
+      } catch (e) { console.warn('Foto fehlgeschlagen für', a.sci, e); }
+    }
+    return null;
+  }
+
+  async function advance() {
+    $('answer').value = '';
+    revealed = false;
+    $('answer').placeholder = 'eintippen…';
+    $('btn-skip').textContent = 'weiß nich';
+    $('last').className = 'last'; $('last').innerHTML = '';
+    $('choices').innerHTML = '';
+    $('btn-next').hidden = true;
+    const img = $('quiz-img');
+    img.classList.remove('loaded');
+
+    const round = await (nextRound || prepareRound());
+    nextRound = null;
+    if (!round) {
+      $('quiz-loading').hidden = false;
+      $('quiz-loading').textContent = 'keine Verbindung zu iNaturalist :(';
+      current = null;
+      return;
+    }
+    current = round;
+    $('quiz-loading').hidden = true;
+    img.onload = () => img.classList.add('loaded');
+    img.src = round.photo.url;
+    const c = $('quiz-credit');
+    c.textContent = '';
+    const a = document.createElement('a');
+    a.href = round.photo.link; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = round.photo.credit;
+    c.appendChild(a);
+
+    $('answer').focus({ preventScroll: true });
+    renderChoices();
+    nextRound = prepareRound();   
+  }
+
+  function feedback(a, ok) {
+    const box = $('last');
+    box.className = 'last ' + (ok ? 'ok' : 'skip');
+    box.innerHTML = '';
+    const head = document.createElement('div');
+    head.textContent = (ok ? '✅ ' : '⏭ ') + a.display;
+    const names = document.createElement('div');
+    names.className = 'names';
+    const parts = [a.en[0], a.nl[0]].filter(Boolean).join(' · ');
+    names.append(parts ? parts + ' · ' : '');
+    const sci = document.createElement('span');
+    sci.className = 'sci'; sci.textContent = a.sci;
+    names.appendChild(sci);
+    box.append(head, names);
+  }
+
+  function finish(correct) {
+    if (!current || revealed) return;
+    const a = current.animal;
+    record(a, correct);
+    session.answered++; if (correct) session.correct++;
+    $('session').textContent = `diese Runde: ${session.correct} von ${session.answered} richtig`;
+    feedback(a, correct);
+    revealed = true;
+    $('answer').value = '';
+    $('answer').placeholder = 'Enter = nächstes Tier';
+    $('btn-skip').textContent = 'weiter';
+  }
+
+  function next() {
+    if (!revealed) return;
+    current = null;
+    advance();
+  }
+
+  $('answer').addEventListener('input', e => {
+    if (!current || revealed) { e.target.value = ''; return; }
+    if (current.animal.accepted.has(norm(e.target.value))) finish(true);
+  });
+  $('answer').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !current) return;
+    e.preventDefault();
+    if (revealed) next();             
+    else if (e.shiftKey) finish(false); 
+  });
+  $('btn-skip').addEventListener('click', () => {
+    if (!current) return;
+    revealed ? next() : finish(false);
+    $('answer').focus({ preventScroll: true });
+  });
+
+  async function startCategory(c) {
+    cat = c; stats = loadStats(c.id);
+    session = { answered: 0, correct: 0 };
+    recent = []; nextRound = null; current = null;
+    $('quiz-title').textContent = c.emoji + ' ' + c.label;
+    $('last').className = 'last'; $('last').innerHTML = '';
+    $('session').textContent = '';
+    $('quiz-loading').hidden = false; $('quiz-loading').textContent = 'warte auf Tierchen oder Pflänzchen...';
+    $('quiz-img').classList.remove('loaded'); $('quiz-img').removeAttribute('src');
+    $('quiz-credit').textContent = '';
+    show('quiz');
+
+    try {
+      animals = await loadCSV(c.file);
+      if (!animals.length) throw new Error('keine Tiere.');
+    } catch (err) {
+      show('menu');
+      showError('Liste „' + c.file + '“ konnte nicht geladen werden: ' + err.message +
+                '. Upsi, wo ist die Datei?');
+      return;
+    }
+    advance();
+  }
+
+  function renderProgress() {
+    $('progress-title').textContent = 'Fortschritt · ' + cat.label;
+    const rows = animals.map(a => {
+      const s = stats[a.key] || { seen: 0, correct: 0 };
+      return { name: a.display, seen: s.seen, correct: s.correct, rate: s.seen ? s.correct / s.seen : -1 };
+    });
+    const second = sort.by === 'seen' ? 'rate' : 'seen';
+    rows.sort((x, y) => {
+      if (sort.by === 'name') return sort.dir * x.name.localeCompare(y.name, 'de');
+      return sort.dir * (x[sort.by] - y[sort.by])
+          || sort.dir * (x[second] - y[second])
+          || x.name.localeCompare(y.name, 'de');
+    });
+
+    const tried = rows.filter(r => r.seen).length;
+    const totSeen = rows.reduce((n, r) => n + r.seen, 0);
+    const totOk = rows.reduce((n, r) => n + r.correct, 0);
+    $('progress-summary').textContent =
+      `${tried} von ${rows.length} Arten schon gehabt · ${totSeen} Fragen, ` +
+      `${totSeen ? Math.round(totOk / totSeen * 100) : 0} % richtig`;
+
+    const body = $('stats-body');
+    body.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      if (!r.seen) tr.className = 'unseen';
+      const pct = r.seen ? Math.round(r.rate * 100) : 0;
+      const td1 = document.createElement('td'); td1.textContent = r.name;
+      const td2 = document.createElement('td'); td2.className = 'num'; td2.textContent = r.seen;
+      const td3 = document.createElement('td');
+      td3.innerHTML = `<div class="bar-cell"><div class="bar"><span style="width:${pct}%"></span></div><span class="pct">${r.seen ? pct + ' %' : '–'}</span></div>`;
+      tr.append(td1, td2, td3);
+      frag.appendChild(tr);
+    }
+    body.appendChild(frag);
+  }
+
+  document.querySelectorAll('th[data-sort]').forEach(th => th.addEventListener('click', () => {
+    const by = th.dataset.sort;
+    sort = { by, dir: sort.by === by ? -sort.dir : (by === 'name' ? 1 : -1) };
+    renderProgress();
+  }));
+
+  $('btn-progress').addEventListener('click', () => { renderProgress(); show('progress'); });
+  $('btn-to-quiz').addEventListener('click', () => show('quiz'));
+  $('btn-back').addEventListener('click', () => { renderMenu(); show('menu'); });
+  $('btn-reset').addEventListener('click', () => {
+    if (!confirm('Fortschritt für „' + cat.label + '“ wirklich löschen?')) return;
+    stats = {}; saveStats(); renderProgress();
+  });
+
+  let mode = (() => {
+    try { return localStorage.getItem('quiz-mode') === 'choose' ? 'choose' : 'type'; } catch { return 'type'; }
+  })();
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function renderChoices() {
+    const box = $('choices');
+    box.innerHTML = '';
+    $('btn-next').hidden = true;
+    if (mode !== 'choose' || !current) return;
+    const a = current.animal;
+    const used = new Set([a.display]);
+    const wrong = [];
+    for (const o of shuffle(animals.slice())) {
+      if (wrong.length === 3) break;
+      if (o.key === a.key || used.has(o.display)) continue;
+      used.add(o.display); wrong.push(o);
+    }
+    shuffle([a, ...wrong]).forEach(o => {
+      const b = document.createElement('button');
+      b.className = 'choice';
+      b.textContent = o.display;
+      if (o === a) b.dataset.correct = '1';
+      b.addEventListener('click', () => choose(b));
+      box.appendChild(b);
+    });
+  }
+
+  function choose(b) {
+    if (!current || revealed) return;
+    const ok = !!b.dataset.correct;
+    revealed = true;
+    document.querySelectorAll('#choices .choice').forEach(x => {
+      x.disabled = true;
+      if (x.dataset.correct) x.classList.add('right');
+    });
+    if (!ok) b.classList.add('wrong');
+    feedback(current.animal, ok);
+    $('btn-next').hidden = false;
+    $('btn-next').focus({ preventScroll: true });
+  }
+
+  function setMode(m, initial) {
+    mode = m;
+    try { localStorage.setItem('quiz-mode', m); } catch {}
+    $('mode-type').setAttribute('aria-pressed', String(m === 'type'));
+    $('mode-choose').setAttribute('aria-pressed', String(m === 'choose'));
+    $('answer-row').hidden = m === 'choose';
+    $('hint').hidden = m === 'choose';
+    $('choices').hidden = m !== 'choose';
+    if (initial) return;
+    if (revealed) { next(); return; }      
+    renderChoices();
+    if (m === 'type' && current) $('answer').focus({ preventScroll: true });
+  }
+
+  $('mode-type').addEventListener('click', () => setMode('type'));
+  $('mode-choose').addEventListener('click', () => setMode('choose'));
+  $('btn-next').addEventListener('click', next);
+
+  document.addEventListener('keydown', e => {
+    if (mode !== 'choose' || $('view-quiz').hidden || !current) return;
+    if (!revealed && e.key >= '1' && e.key <= '4') {
+      const b = $('choices').children[Number(e.key) - 1];
+      if (b) choose(b);
+    } else if (revealed && e.key === 'Enter' && e.target !== $('btn-next')) {
+      next();
+    }
+  });
+
+  const vv = window.visualViewport;
+  function fitViewport() {
+    const h = vv ? vv.height : window.innerHeight;
+    document.documentElement.style.setProperty('--app-h', h + 'px');
+    document.body.style.top = (vv ? vv.offsetTop : 0) + 'px';
+    document.body.classList.toggle('kb-open', window.innerHeight - h > 120);
+    window.scrollTo(0, 0);
+  }
+  if (vv) { vv.addEventListener('resize', fitViewport); vv.addEventListener('scroll', fitViewport); }
+  window.addEventListener('orientationchange', () => setTimeout(fitViewport, 300));
+  fitViewport();
+
+  ['btn-skip', 'btn-next'].forEach(id =>
+    $(id).addEventListener('mousedown', e => e.preventDefault()));
+
+  renderMenu();
+  setMode(mode, true);
+  </script>
+</body>
+</html>
