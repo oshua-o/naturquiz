@@ -284,22 +284,25 @@
 
   <script>
   const CATEGORIES = [
-    { id: 'saeugetiere',    label: 'Säugetiere',           emoji: '🦡', file: 'mammalia.csv' },
-    { id: 'vögel',          label: 'Vögel',                emoji: '🦃', file: 'aves.csv' },
-    { id: 'reptilien',      label: 'Reptilien',            emoji: '🦎', file: 'reptilia.csv' },
-    { id: 'amphibien',      label: 'Amphibien',            emoji: '🐸', file: 'amphibia.csv' },
-    { id: 'insekten',       label: 'Insekten',             emoji: '🐝', file: 'insecta.csv' },
-    { id: 'schmetterlinge', label: 'Schmetterlinge',       emoji: '🦋', file: 'lepidoptera.csv' },
-    { id: 'käfer',          label: 'Käfer',                emoji: '🐞', file: 'coleoptera.csv' },
-    { id: 'spinnen',        label: 'Spinnen',              emoji: '🕷️', file: 'arachnida.csv' },
-    { id: 'bäume',          label: 'Bäume',                emoji: '🌲', file: 'baeume.csv' },
-    { id: 'pflanzen',       label: 'Pflanzen',             emoji: '🌻', file: 'plantae.csv' },
-    { id: 'pilze',          label: 'Pilze',                emoji: '🍄‍🟫', file: 'fungi.csv' },
-    { id: '365-must-know',  label: '365 häufigste Arten',  emoji: '🦆🐛🌸', file: '365.csv' },
-    // { id: 'platzhalter',    label: 'Weitere Kategorie',    emoji: '🐾', file: 'platzhalter.csv' },
+    { id: 'saeugetiere',    label: 'Säugetiere',           emoji: '🦡', file: 'mammalia.csv',      place: 7207 },
+    { id: 'vögel',          label: 'Vögel',                emoji: '🦃', file: 'aves.csv',          place: 7207 },
+    { id: 'reptilien',      label: 'Reptilien',            emoji: '🦎', file: 'reptilia.csv',      place: 7207 },
+    { id: 'amphibien',      label: 'Amphibien',            emoji: '🐸', file: 'amphibia.csv',      place: 7207 },
+    { id: 'insekten',       label: 'Insekten',             emoji: '🐝', file: 'insecta.csv',       place: 7207 },
+    { id: 'schmetterlinge', label: 'Schmetterlinge',       emoji: '🦋', file: 'papilionoidea.csv', place: 7207 },
+    { id: 'libellen',       label: 'Libellen',             emoji: '≽༏≼', file: 'odonata.csv',       place: 7207 },
+    { id: 'hummeln',        label: 'Hummeln',              emoji: '🐝', file: 'bombus.csv',        place: 7207 },
+    { id: 'käfer',          label: 'Käfer',                emoji: '🐞', file: 'coleoptera.csv',    place: 7207 },
+    { id: 'spinnen',        label: 'Spinnen',              emoji: '🕷️', file: 'arachnida.csv',     place: 7207 },
+    { id: 'bäume',          label: 'Bäume',                emoji: '🌲', file: 'baeume.csv',        place: 7207 },
+    { id: 'pflanzen',       label: 'Pflanzen',             emoji: '🌻', file: 'plantae.csv',       place: 7207 },
+    { id: 'pilze',          label: 'Pilze',                emoji: '🍄‍🟫', file: 'fungi.csv',         place: 7207 },
+    { id: '365-must-know',  label: '365 häufigste Arten',  emoji: '🦆🐛🌸', file: '365.csv',       place: 7207 },
+    // { id: 'platzhalter',    label: 'Weitere Kategorie',    emoji: '🐾', file: 'platzhalter.csv', place: 7207 },
   ];
 
   const API           = 'https://api.inaturalist.org/v1';
+  const PHOTO_PLACE_ID = 7207;   // nur Fotos aus diesem Ort/dieser Region; 0 = überall
   const OPEN_LICENSES = 'cc0,cc-by,cc-by-nc,cc-by-sa,cc-by-nc-sa';
 
   const $ = id => document.getElementById(id);
@@ -342,6 +345,7 @@
     nl:  ['nl', 'niederlaendisch', 'niederlandisch', 'dutch', 'nederlands', 'namenl'],
     sci: ['sci', 'scientific', 'scientificname', 'wissenschaftlich', 'wissenschaftlichername', 'latin', 'latein', 'lat', 'art', 'species'],
     id:  ['inatid', 'inat', 'inaturalistid', 'taxonid', 'taxon', 'id'],
+    names: ['names', 'alias', 'aliase'],
   };
 
   function parseAnimals(text) {
@@ -362,6 +366,7 @@
     return body.map(r => {
       const split = s => s.split('|').map(x => x.trim()).filter(Boolean);
       const de = split(get(r, 'de')), en = split(get(r, 'en')), nl = split(get(r, 'nl'));
+      const extra = split(get(r, 'names'));
       const sci = get(r, 'sci');
       const idNum = parseInt(get(r, 'id'), 10);
       const display = de[0] || en[0] || nl[0] || sci;
@@ -370,7 +375,7 @@
         display, de, en, nl, sci,
         inatId: Number.isFinite(idNum) ? idNum : null,
         accepted: new Set(
-          [...de, ...en, ...nl, sci]
+          [...de, ...en, ...nl, ...extra, sci]
             .flatMap(n => [n, ...n.split(/[\s\-–]+/).filter(w => norm(w).length >= 3)])
             .map(norm).filter(Boolean)
         ),
@@ -418,6 +423,8 @@
       taxon_id: taxonId, photos: 'true', order_by: 'random', per_page: '30',
     });
     if (own) p.set('user_id', OSHUA_USER_ID);
+    const place = (cat && cat.place != null) ? cat.place : PHOTO_PLACE_ID;
+    if (place) p.set('place_id', place);
     else { p.set('quality_grade', 'research'); p.set('photo_license', OPEN_LICENSES); }
 
     const openLic = OPEN_LICENSES.split(',');
